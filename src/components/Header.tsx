@@ -4,6 +4,7 @@ import { X, CalendarCheck, Phone, Globe, ChevronDown, Calendar } from "lucide-re
 import Link from "next/link";
 import Image from "next/image";
 import React, { useState, useEffect, useCallback } from "react";
+import NavbarActivitySearch from "./activities/NavbarActivitySearch";
 
 interface Package {
   id: string;
@@ -31,6 +32,8 @@ const YalaLogo = () => (
 
 const NAV_ITEMS = [
   { name: "Home", link: "/" },
+  { name: "Activities", link: "/activities" },
+  { name: "Flash Deals", link: "/flash-deals" },
   { name: "Safari Packages", link: "/safari-packages" },
   { name: "Tours/pickup-Dropoff", link: "/pickup-dropoff" },
   { name: "About", link: "/about" },
@@ -91,15 +94,14 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-[100] flex justify-center p-5 md:p-8 pointer-events-none transition-transform duration-300 ease-out transform-gpu origin-top select-none antialiased [backface-visibility:hidden] ${
-          scrolled ? "scale-[0.97]" : "scale-100"
-        }`}
+        className={`fixed top-0 left-0 right-0 z-[100] flex justify-center p-5 md:p-8 pointer-events-none transition-transform duration-300 ease-out transform-gpu origin-top select-none antialiased [backface-visibility:hidden] ${scrolled ? "scale-[0.97]" : "scale-100"
+          }`}
         style={{
           fontFamily: '"Google Sans", "Open Sans", Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif',
           WebkitFontSmoothing: "antialiased",
         }}
       >
-        <div className="flex items-center gap-3 pointer-events-auto [contain:layout_style]">
+        <div className="flex items-center gap-2 sm:gap-3 pointer-events-auto [contain:layout_style]">
           {/* --- BRAND PILL --- */}
           <Link
             href="/"
@@ -134,6 +136,9 @@ export default function Header() {
             <span className="hidden sm:block">Book Now</span>
             <CalendarCheck className="w-4 h-4" strokeWidth={3} />
           </Link>
+
+          {/* --- NAVBAR SEARCH (Icon on mobile, compact box on desktop) --- */}
+          <NavbarActivitySearch />
         </div>
       </header>
 
@@ -148,12 +153,12 @@ export default function Header() {
         >
           {/* Header Area - Clean & Minimal */}
           <div className="flex justify-between items-center w-full shrink-0">
-            <div className="flex items-center gap-4">
+            {/* <div className="flex items-center gap-4">
               <Globe className="text-[#000] w-4 h-4" />
               <span className="text-[15px] font-bold tracking-[0.35em] text-black/90">
                 Wilderness Awaits in Yala
               </span>
-            </div>
+            </div> */}
             <button
               type="button"
               onClick={closeMenu}
@@ -185,9 +190,8 @@ export default function Header() {
                         </span>
                         {item.name}
                         <ChevronDown
-                          className={`w-6 h-6 md:w-10 md:h-10 transition-transform duration-200 transform-gpu ${
-                            expandedPackages ? "rotate-180" : ""
-                          }`}
+                          className={`w-6 h-6 md:w-10 md:h-10 transition-transform duration-200 transform-gpu ${expandedPackages ? "rotate-180" : ""
+                            }`}
                         />
                       </button>
 

@@ -41,6 +41,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
+    // 3.5 Fetch dynamic activities
+    let activities: any[] = []
+    const activityModel = (prisma as any).activity
+    if (activityModel) {
+      try {
+        activities = await activityModel.findMany({
+          select: {
+            slug: true,
+          },
+          take: 1000
+        })
+      } catch (err) {
+        console.error('⚠️ Could not query activities from database in main sitemap:', err)
+      }
+    }
+
     // 4. Static routes that ACTUALLY exist in your `src/app` folder
     const staticRoutes: MetadataRoute.Sitemap = [
       {
@@ -60,6 +76,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: currentDate,
         changeFrequency: 'daily',
         priority: 0.95
+      },
+      {
+        url: `${baseUrl}/activities`,
+        lastModified: currentDate,
+        changeFrequency: 'daily',
+        priority: 0.95
+      },
+      {
+        url: `${baseUrl}/flash-deals`,
+        lastModified: currentDate,
+        changeFrequency: 'daily',
+        priority: 0.9
       },
       {
         url: `${baseUrl}/about`,
@@ -133,14 +161,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9
     }))
 
-    const totalUrls = staticRoutes.length + packageRoutes.length + blogRoutes.length + tourRoutes.length
+    const activityRoutes: MetadataRoute.Sitemap = activities.map((activity) => ({
+      url: `${baseUrl}/activities/${activity.slug}`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.9
+    }))
+
+    const totalUrls = staticRoutes.length + packageRoutes.length + blogRoutes.length + tourRoutes.length + activityRoutes.length
     console.log(`✅ Sitemap generated with ${totalUrls} URLs`)
 
     return [
       ...staticRoutes,
       ...packageRoutes,
       ...blogRoutes,
-      ...tourRoutes
+      ...tourRoutes,
+      ...activityRoutes
     ]
 
   } catch (error) {

@@ -101,3 +101,82 @@ model Tour {
   itinerary       ItineraryDay[] // Itinerary days
   seoKeywords     String?        // SEO Tags
 }
+
+type ActivityPricing {
+  mode           String
+  currency       String  @default("$")
+  adultPrice     Float?
+  childPrice     Float?
+  childAgeLabel  String?
+  infantPrice    Float?
+  infantAgeLabel String?
+  perPersonPrice Float?
+  minimumTotal   Float?
+}
+
+type ActivityFlashDeal {
+  enabled             Boolean @default(false)
+  endsAt              String
+  discountPercent     Float
+  flashPricePerPerson Float
+  spotsLeft           Int
+  badgeLabel          String
+}
+
+type ActivityItineraryStep {
+  step        Int
+  title       String
+  duration    String
+  description String?
+}
+
+type ActivityFaq {
+  question String
+  answer   String
+}
+
+type ActivityBookingConfig {
+  defaultGuests           Int?
+  defaultAdults           Int?
+  defaultChildren         Int?
+  defaultInfants          Int?
+  minAdults               Int?
+  minGuests               Int?
+  maxGuests               Int?
+  dateLabel               String?
+  namePlaceholder         String?
+  emailPlaceholder        String?
+  phonePlaceholder        String?
+  pickupPlaceholder       String?
+  instantConfirmationText String?
+  submitLabel             String?
+}
+
+model Activity {
+  id               String                  @id @default(auto()) @map("_id") @db.ObjectId
+  slug             String                  @unique
+  title            String
+  imageUrl         String
+  category         String
+  freeCancellation Boolean                 @default(true)
+  cancellationNote String?
+  locationLabel    String
+  duration         String
+  pricePerPerson   Float
+  currency         String                  @default("$")
+  pricing          ActivityPricing
+  flashDeal        ActivityFlashDeal?
+  overview         String[]
+  highlights       String[]
+  itinerary        ActivityItineraryStep[]
+  included         String[]
+  notIncluded      String[]
+  ticketType       String
+  notSuitableFor   String[]
+  knowBeforeYouGo  String[]
+  pickupNote       String
+  faqs             ActivityFaq[]
+  bookingConfig    ActivityBookingConfig?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+}

@@ -70,7 +70,7 @@ export default function PetiteDiscountPopup() {
               {/* <span className="text-[20px] text-white line-through font-mono">$75</span>
               <span className="text-sm font-black text-[#00ff00] font-mono leading-none">$49</span> */}
                <span className="text-[20px] text-white line-through font-mono">$49</span>
-              <span className="text-sm font-black text-[#00ff00] font-mono leading-none">$14</span>
+              <span className="text-sm font-black text-[#00ff00] font-mono leading-none">$12</span>
             </div>
           </div>
 

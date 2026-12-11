@@ -20,6 +20,11 @@ export default function AdminLayout({
             </Link>
           </li>
           <li>
+            <Link href="/admin/activities" className="hover:underline">
+              Activities &amp; Flash Deals
+            </Link>
+          </li>
+          <li>
             <Link href="/admin/reviews" className="hover:underline">
               Reviews
             </Link>
