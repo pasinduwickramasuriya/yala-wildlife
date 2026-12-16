@@ -3,7 +3,7 @@ import { getReviewsData } from "@/lib/server-data";
 import { AutoSEOWrapper } from "@/components/AutoSEOWrapper";
 import ModernReviews from "@/components/ModernReviews";
 import ReviewSlider from "@/components/ReviewSlider";
-import ReviewPhotoGallery from "@/components/ReviewPhotoGallery";
+// import ReviewPhotoGallery from "@/components/ReviewPhotoGallery";
 import Image from "next/image";
 import ReviewsFAQSection from "@/components/ReviewsFAQSection";
 
@@ -134,7 +134,7 @@ export default function ReviewsPage() {
         <ReviewSlider initialReviews={reviews} />
 
         {/* 3. VISITOR PHOTO GALLERY */}
-        <ReviewPhotoGallery />
+        {/* <ReviewPhotoGallery /> */}
 
         {/* SEO CONTENT BLOCK */}
         <AutoSEOWrapper

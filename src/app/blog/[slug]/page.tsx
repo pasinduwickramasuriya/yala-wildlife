@@ -4,7 +4,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { ArrowLeft, Calendar, Clock, Tag } from "lucide-react";
 import { Metadata } from "next";
-import ReviewPhotoGallery from "@/components/ReviewPhotoGallery";
+// import ReviewPhotoGallery from "@/components/ReviewPhotoGallery";
 import DiscountPopup from "@/components/DiscountPopup";
 import BlogDetailFAQSection from "@/components/BlogDetailFAQSection";
 import CompactBlogReactions, { BlogShareButton } from "@/components/BlogReactions";
@@ -420,7 +420,7 @@ export default async function BlogPost({ params }: BlogPostProps) {
 
               </div>
             </article>
-            <ReviewPhotoGallery />
+            {/* <ReviewPhotoGallery /> */}
 
             {/* =========================================
                 UNIQUE BLOG ARTICLE & FIELD GUIDE FAQ

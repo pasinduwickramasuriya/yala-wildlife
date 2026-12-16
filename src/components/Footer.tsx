@@ -134,7 +134,7 @@ export default function Footer() {
             <ul className="flex flex-col gap-3">
               {navigation.explore.map((item) => (
                 <li key={item.name}>
-                  <Link href={item.href} className="group text-[13px] text-[#86868b] hover:text-[#00ff00] transition-colors flex items-center gap-1">
+                  <Link href={item.href} className="group text-[13px] text-white/90 hover:text-[#00ff00] transition-colors flex items-center gap-1">
                     <ChevronRight size={10} className="opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300" />
                     {item.name}
                   </Link>
@@ -148,7 +148,7 @@ export default function Footer() {
             <ul className="flex flex-col gap-3">
               {navigation.support.map((item) => (
                 <li key={item.name}>
-                  <Link href={item.href} className="group text-[13px] text-[#86868b] hover:text-[#00ff00] transition-colors flex items-center gap-1">
+                  <Link href={item.href} className="group text-[13px] text-white/90 hover:text-[#00ff00] transition-colors flex items-center gap-1">
                     <ChevronRight size={10} className="opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300" />
                     {item.name}
                   </Link>
@@ -159,8 +159,8 @@ export default function Footer() {
 
           <div className="flex flex-col gap-4">
             <h3 className="text-white text-[12px] font-black uppercase tracking-widest">Location</h3>
-            <div className="flex items-start gap-3 text-[13px] text-[#86868b] leading-loose">
-              <MapPin size={16} className="text-[#00ff00] shrink-0 mt-1" />
+            <div className="flex items-start gap-3 text-[13px] text-white/90 leading-loose">
+              <MapPin size={16} className="text-white/90 shrink-0 mt-1" />
               <span>Wickrama,kasingama<br />Yala Entrance Road,<br />Southern Province, Sri Lanka</span>
             </div>
           </div>
