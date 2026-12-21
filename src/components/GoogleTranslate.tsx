@@ -1,15 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo, memo } from "react";
 
 declare global {
   interface Window {
-    google: any;
-    googleTranslateElementInit: () => void;
+    google?: {
+      translate?: {
+        TranslateElement: new (
+          options: { pageLanguage: string; autoDisplay: boolean },
+          elementId: string
+        ) => void;
+      };
+    };
+    googleTranslateElementInit?: () => void;
   }
 }
 
-const LANGUAGES = [
+type LanguageOption = {
+  code: string;
+  label: string;
+  flag: string;
+};
+
+const LANGUAGES: LanguageOption[] = [
   { code: "", label: "Select Language", flag: "🇬🇧" },
   { code: "af", label: "Afrikaans", flag: "🇿🇦" },
   { code: "sq", label: "Albanian", flag: "🇦🇱" },
@@ -116,6 +129,14 @@ const LANGUAGES = [
   { code: "zu", label: "Zulu", flag: "🇿🇦" },
 ];
 
+const SEARCHABLE_LANGUAGES = LANGUAGES.slice(1).map((lang) => ({
+  ...lang,
+  lowerLabel: lang.label.toLowerCase(),
+}));
+
+const GT_SCRIPT_URL =
+  "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+
 function triggerTranslate(langCode: string) {
   const select = document.querySelector<HTMLSelectElement>(".goog-te-combo");
   if (!select) return;
@@ -123,84 +144,139 @@ function triggerTranslate(langCode: string) {
   select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+const LanguageRow = memo(function LanguageRow({
+  lang,
+  isSelected,
+  onSelect,
+}: {
+  lang: LanguageOption;
+  isSelected: boolean;
+  onSelect: (lang: LanguageOption) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(lang)}
+      className="w-full flex items-center gap-2.5 px-3 py-2 text-left rounded-xl hover:bg-white/10 cursor-pointer"
+    >
+      <span className="text-sm">{lang.flag}</span>
+      <span
+        className={`text-[11px] font-medium ${isSelected ? "text-[#00ff00]" : "text-white/85"
+          }`}
+      >
+        {lang.label}
+      </span>
+    </button>
+  );
+});
+
 export default function GoogleTranslate() {
   const [isOpen, setIsOpen] = useState(false);
-  const [selected, setSelected] = useState(LANGUAGES[0]);
+  const [selected, setSelected] = useState<LanguageOption>(LANGUAGES[0]);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const scriptLoadedRef = useRef(false);
 
-  useEffect(() => {
+  const loadTranslateScript = useCallback(() => {
+    if (scriptLoadedRef.current || document.getElementById("gt-script")) {
+      scriptLoadedRef.current = true;
+      return;
+    }
+    scriptLoadedRef.current = true;
+
     window.googleTranslateElementInit = () => {
-      new window.google.translate.TranslateElement(
+      const TranslateElement = window.google?.translate?.TranslateElement;
+      if (!TranslateElement) return;
+      new TranslateElement(
         { pageLanguage: "en", autoDisplay: false },
         "gt-hidden-element"
       );
     };
 
-    const loadScript = () => {
-      if (!document.getElementById("gt-script")) {
-        const s = document.createElement("script");
-        s.id = "gt-script";
-        s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
-        s.async = true;
-        document.head.appendChild(s);
-      }
-    };
-
-    let idleId: number | null = null;
-    if ("requestIdleCallback" in window) {
-      idleId = (window as any).requestIdleCallback(loadScript, { timeout: 8000 });
-    } else {
-      idleId = setTimeout(loadScript, 5000) as any;
-    }
-
-    const handleInteraction = () => {
-      loadScript();
-      if (idleId !== null) {
-        if ("cancelIdleCallback" in window) {
-          (window as any).cancelIdleCallback(idleId);
-        } else {
-          clearTimeout(idleId);
-        }
-      }
-      document.removeEventListener("pointerdown", handleInteraction);
-    };
-
-    document.addEventListener("pointerdown", handleInteraction, { passive: true, once: true });
-
-    return () => {
-      if (idleId !== null) {
-        if ("cancelIdleCallback" in window) {
-          (window as any).cancelIdleCallback(idleId);
-        } else {
-          clearTimeout(idleId);
-        }
-      }
-      document.removeEventListener("pointerdown", handleInteraction);
-    };
+    const s = document.createElement("script");
+    s.id = "gt-script";
+    s.src = GT_SCRIPT_URL;
+    s.async = true;
+    document.head.appendChild(s);
   }, []);
 
   useEffect(() => {
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const cleanupTriggers = () => {
+      if (idleId !== null && w.cancelIdleCallback) {
+        w.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      document.removeEventListener("pointerdown", onFirstInteraction);
+    };
+
+    const onFirstInteraction = () => {
+      cleanupTriggers();
+      loadTranslateScript();
+    };
+
+    if (w.requestIdleCallback) {
+      idleId = w.requestIdleCallback(loadTranslateScript, { timeout: 8000 });
+    } else {
+      timerId = setTimeout(loadTranslateScript, 5000);
+    }
+
+    document.addEventListener("pointerdown", onFirstInteraction, {
+      passive: true,
+      once: true,
+    });
+
+    return cleanupTriggers;
+  }, [loadTranslateScript]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
     const handler = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
 
-  const handleSelect = (lang: (typeof LANGUAGES)[number]) => {
+    document.addEventListener("mousedown", handler, { passive: true });
+    return () => document.removeEventListener("mousedown", handler);
+  }, [isOpen]);
+
+  const handleToggle = useCallback(() => {
+    loadTranslateScript();
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        window.requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+      return next;
+    });
+  }, [loadTranslateScript]);
+
+  const handleSelect = useCallback((lang: LanguageOption) => {
     setSelected(lang);
     setIsOpen(false);
     setSearch("");
     triggerTranslate(lang.code);
-  };
+  }, []);
 
-  const filteredLanguages = LANGUAGES.slice(1).filter((l) =>
-    l.label.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredLanguages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return SEARCHABLE_LANGUAGES;
+    return SEARCHABLE_LANGUAGES.filter((l) => l.lowerLabel.includes(q));
+  }, [search]);
 
   return (
     <>
@@ -210,13 +286,12 @@ export default function GoogleTranslate() {
         #goog-gt-tt, .goog-tooltip, .goog-te-balloon-frame { display:none!important; }
         #gt-hidden-element { display:none!important; }
 
-        /* Mobile Zoom Fix: Use 16px font to fool iOS, then scale it down visually */
         @media screen and (max-width: 768px) {
           .no-zoom-search {
             font-size: 16px !important;
             transform: scale(0.75);
             transform-origin: left center;
-            width: 133.33% !important; /* Compels the scaled input to fill container */
+            width: 133.33% !important;
           }
         }
       `}</style>
@@ -230,77 +305,71 @@ export default function GoogleTranslate() {
           bottom: "180px",
           right: "20px",
           zIndex: 2147483647,
-          isolation: 'isolate'
+          isolation: "isolate",
         }}
       >
-        {/* DROPDOWN PANEL - Smaller & Smoother */}
-        <div
-          className="absolute bottom-full right-0 mb-3 w-44 rounded-2xl overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.5)] border border-white/5"
-          style={{
-              background: "#000000",
-            backdropFilter: "blur(15px)",
-            WebkitBackdropFilter: "blur(15px)",
-            visibility: isOpen ? "visible" : "hidden",
-            opacity: isOpen ? 1 : 0,
-            transform: isOpen ? "translateY(0) scale(1)" : "translateY(15px) scale(0.95)",
-            transition: "all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)",
-            maxHeight: "260px",
-            overflowY: "auto",
-          }}
-        >
-          <div className="p-2 sticky top-0 bg-[#000000] z-10">
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search..."
-              className="no-zoom-search w-full bg-black/5 rounded-xl px-3 py-1.5 text-[11px] text-white placeholder-white/20 outline-none border border-transparent focus:border-[#00ff00] transition-all"
-            />
-          </div>
+        {isOpen && (
+          <div
+            className="absolute bottom-full right-0 mb-3 w-44 rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black"
+            style={{
+              maxHeight: "260px",
+              overflowY: "auto",
+            }}
+          >
+            <div className="p-2 sticky top-0 bg-black z-10">
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search..."
+                className="no-zoom-search w-full bg-white/5 rounded-xl px-3 py-1.5 text-[11px] text-white placeholder-white/40 outline-none border border-transparent focus:border-[#00ff00]"
+              />
+            </div>
 
-          <div className="px-1 pb-1">
-            {filteredLanguages.map((lang) => (
-              <button
-                key={lang.code}
-                onClick={() => handleSelect(lang)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left rounded-xl transition-colors hover:bg-white/5 active:bg-white/10"
-              >
-                <span className="text-sm">{lang.flag}</span>
-                <span className={`text-[11px] font-medium ${selected.code === lang.code ? "text-green-400" : "text-white/80"}`}>
-                  {lang.label}
-                </span>
-              </button>
-            ))}
-            {filteredLanguages.length === 0 && (
-              <div className="text-[10px] text-white/30 text-center py-4">No results</div>
-            )}
+            <div className="px-1 pb-1">
+              {filteredLanguages.map((lang) => (
+                <LanguageRow
+                  key={lang.code}
+                  lang={lang}
+                  isSelected={selected.code === lang.code}
+                  onSelect={handleSelect}
+                />
+              ))}
+              {filteredLanguages.length === 0 && (
+                <div className="text-[10px] text-white/40 text-center py-4">
+                  No results
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* TRIGGER BUTTON - Smaller & Cutter */}
         <button
-          onClick={() => {
-            setIsOpen(!isOpen);
-            if (!isOpen) setTimeout(() => searchInputRef.current?.focus(), 150);
-          }}
-          className="flex items-center gap-2 rounded-full px-4 py-2.5 shadow-xl transition-all active:scale-95"
-          style={{
-            background: isOpen ? "#000000" : "#000000",
-            backdropFilter: "blur(1px)",
-            WebkitBackdropFilter: "blur(1px)",
-          }}
+          type="button"
+          onClick={handleToggle}
+          aria-expanded={isOpen}
+          aria-label="Translate page language"
+          className="flex items-center gap-2 rounded-full px-4 py-2.5 shadow-xl bg-black cursor-pointer"
         >
           <span className="text-base leading-none">{selected.flag}</span>
-          {/* <span className="text-[11px] font-bold text-white/90">
-            {selected.code === "" ? "Translate" : selected.label}
-          </span> */}
           <svg
-            width="10" height="6" viewBox="0 0 12 8" fill="none"
-            className="transition-transform duration-300 opacity-90"
-            style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+            width="10"
+            height="6"
+            viewBox="0 0 12 8"
+            fill="none"
+            aria-hidden="true"
+            style={{
+              transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+            }}
           >
-            <path d="M1 1.5L6 6.5L11 1.5" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M1 1.5L6 6.5L11 1.5"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </button>
       </div>
