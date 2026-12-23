@@ -5,29 +5,41 @@ import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, CreditCard, Loader2 } from "lucide-react";
 
-// On-demand loader for PayHere SDK to keep homepage and non-payment pages free of third-party JS
-function loadPayHereScript(): Promise<void> {
-  if (typeof window !== "undefined" && (window as any).payhere) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const existing = document.getElementById("payhere-sdk");
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () => reject(new Error("Failed to load PayHere script")));
-      return;
-    }
-    const script = document.createElement("script");
-    script.id = "payhere-sdk";
-    script.src = "https://www.payhere.lk/lib/payhere.js";
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load PayHere script"));
-    document.head.appendChild(script);
-  });
+interface HashResponse {
+  hash: string;
+  merchantId: string;
+  checkoutUrl: string;
+  orderId: string;
+  amount: string;
+  currency: string;
+  returnUrl: string;
+  cancelUrl: string;
+  notifyUrl: string;
+  error?: string;
+}
+
+function submitPayHereForm(checkoutUrl: string, fields: Record<string, string>) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = checkoutUrl;
+  form.style.display = "none";
+
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+
+  document.body.appendChild(form);
+  form.submit();
 }
 
 export default function AdvancePaymentButton() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [formData, setFormData] = useState({
     price: "",
@@ -41,13 +53,13 @@ export default function AdvancePaymentButton() {
 
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen);
-    if (isOpen) {
-      // Preload PayHere script asynchronously when dialog opens
-      loadPayHereScript().catch((err) => console.warn("PayHere lazy load notice:", err));
+    if (!isOpen) {
+      setErrorMsg(null);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg(null);
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -58,60 +70,72 @@ export default function AdvancePaymentButton() {
 
   const initiatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.price || !isValidPrice) return alert("Please enter a valid price");
-    if (!agreed) return alert("Please agree to the privacy and policy");
+    if (loading) return;
+
+    setErrorMsg(null);
+
+    if (!formData.price || !isValidPrice) {
+      setErrorMsg("Please enter a valid payment amount.");
+      return;
+    }
+    if (!agreed) {
+      setErrorMsg("Please agree to the Privacy and Policy.");
+      return;
+    }
+
+    const firstName = formData.firstName.trim();
+    const lastName = formData.lastName.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    const city = formData.city.trim() || "Tissamaharama";
+    const country = formData.country.trim() || "Sri Lanka";
+
+    if (!firstName || !lastName || !email || !phone) {
+      setErrorMsg("Please fill in all required customer details.");
+      return;
+    }
 
     setLoading(true);
-    const orderId = `ADV-${Date.now()}`;
+    const orderId = `ADV-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const amount = totalAmount.toFixed(2);
     const currency = "LKR";
 
     try {
-      await loadPayHereScript();
-
       const res = await fetch("/api/payhere/hash", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount, orderId, currency }),
       });
-      const data = await res.json();
-      if (!data.hash) throw new Error("Could not generate payment hash");
 
-      const isSandbox = process.env.NEXT_PUBLIC_PAYHERE_URL?.includes("sandbox");
-      const payment: any = {
-        ...(isSandbox ? { sandbox: true } : {}),
-        merchant_id: process.env.NEXT_PUBLIC_PAYHERE_MERCHANT_ID,
-        return_url: `${process.env.NEXT_PUBLIC_BASE_URL}/safari-packages`,
-        cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/safari-packages`,
-        notify_url: `${process.env.NEXT_PUBLIC_BASE_URL}/api/payhere/notify`,
-        order_id: orderId,
-        items: "Advance Safari Payment",
-        amount: amount,
-        currency: currency,
-        hash: data.hash,
-        first_name: formData.firstName,
-        last_name: formData.lastName,
-        email: formData.email,
-        phone: formData.phone,
-        address: formData.city || "Yala National Park",
-        city: formData.city || "Tissamaharama",
-        country: formData.country || "Sri Lanka",
-        custom_1: formData.email,
-        custom_2: `${formData.firstName}|${formData.lastName}|${formData.phone}`
-      };
-
-      // @ts-ignore
-      if (typeof window.payhere !== "undefined") {
-        // @ts-ignore
-        window.payhere.startPayment(payment);
-        setOpen(false);
-      } else {
-        alert("PayHere script failed to initialize. Please try again or contact us directly.");
+      const data: HashResponse = await res.json();
+      if (!res.ok || !data.hash || !data.merchantId || !data.checkoutUrl) {
+        throw new Error(data.error || "Unable to initialize payment. Please try again.");
       }
+
+      // Standard HTML POST form submission works reliably across all desktop, mobile, and in-app browsers
+      submitPayHereForm(data.checkoutUrl, {
+        merchant_id: data.merchantId,
+        return_url: data.returnUrl,
+        cancel_url: data.cancelUrl,
+        notify_url: data.notifyUrl,
+        order_id: data.orderId,
+        items: "Advance Safari Payment",
+        currency: data.currency,
+        amount: data.amount,
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
+        address: city,
+        city,
+        country,
+        hash: data.hash,
+        custom_1: email,
+        custom_2: `${firstName}|${lastName}|${phone}`,
+      });
     } catch (error) {
-      console.error(error);
-      alert("Error initiating payment");
-    } finally {
+      const message = error instanceof Error ? error.message : "Error initiating payment. Please try again.";
+      setErrorMsg(message);
       setLoading(false);
     }
   };
@@ -141,6 +165,12 @@ export default function AdvancePaymentButton() {
           </div>
 
           <form onSubmit={initiatePayment} className="space-y-3">
+            {errorMsg && (
+              <div className="bg-red-500/15 border border-red-500/40 text-red-300 text-xs rounded-xl px-3 py-2">
+                {errorMsg}
+              </div>
+            )}
+
             <div>
               <label className={labelClasses}>Amount (LKR)</label>
               <input

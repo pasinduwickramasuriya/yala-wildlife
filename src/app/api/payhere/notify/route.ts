@@ -2,47 +2,106 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 
+// Bounded in-memory idempotency cache to prevent duplicate processing of identical IPN callbacks
+const processedNotifications = new Set<string>();
+const MAX_CACHE_SIZE = 1000;
+
+function markProcessed(key: string): boolean {
+  if (processedNotifications.has(key)) {
+    return false;
+  }
+  if (processedNotifications.size >= MAX_CACHE_SIZE) {
+    const firstKey = processedNotifications.values().next().value;
+    if (firstKey) processedNotifications.delete(firstKey);
+  }
+  processedNotifications.add(key);
+  return true;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  "2": "SUCCESS",
+  "0": "PENDING",
+  "-1": "CANCELED",
+  "-2": "FAILED",
+  "-3": "CHARGEDBACK",
+};
+
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
 
-    const merchant_id = formData.get("merchant_id") as string;
-    const order_id = formData.get("order_id") as string;
-    const payhere_amount = formData.get("payhere_amount") as string;
-    const payhere_currency = formData.get("payhere_currency") as string;
-    const status_code = formData.get("status_code") as string;
-    const md5sig = formData.get("md5sig") as string;
-    const custom_1 = formData.get("custom_1") as string; // We can pass email here
-    const custom_2 = formData.get("custom_2") as string; // We can pass name here
+    const merchant_id = String(formData.get("merchant_id") ?? "").trim();
+    const order_id = String(formData.get("order_id") ?? "").trim();
+    const payment_id = String(formData.get("payment_id") ?? "").trim();
+    const payhere_amount = String(formData.get("payhere_amount") ?? "").trim();
+    const payhere_currency = String(formData.get("payhere_currency") ?? "").trim();
+    const status_code = String(formData.get("status_code") ?? "").trim();
+    const md5sig = String(formData.get("md5sig") ?? "").trim().toUpperCase();
+    const custom_1 = String(formData.get("custom_1") ?? "").trim();
+    const custom_2 = String(formData.get("custom_2") ?? "").trim();
 
-    const merchantSecret = process.env.PAYHERE_MERCHANT_SECRET || "";
+    if (!merchant_id || !order_id || !payhere_amount || !payhere_currency || !status_code || !md5sig) {
+      console.warn(`[PayHere Notify] Missing required notification fields for order_id=${order_id || "unknown"}`);
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
 
-    // Verify signature
-    const hashedSecret = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
+    const expectedMerchantId = (
+      process.env.PAYHERE_MERCHANT_ID || process.env.NEXT_PUBLIC_PAYHERE_MERCHANT_ID
+    )?.trim();
+    const merchantSecret = process.env.PAYHERE_MERCHANT_SECRET?.trim();
+
+    if (!merchantSecret || !expectedMerchantId) {
+      console.error("[PayHere Notify] PayHere credentials are not configured");
+      return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
+    }
+
+    if (merchant_id !== expectedMerchantId) {
+      console.error(`[PayHere Notify] Merchant ID mismatch for order_id=${order_id}`);
+      return NextResponse.json({ error: "Invalid merchant" }, { status: 400 });
+    }
+
+    // Verify signature: MD5(merchant_id + order_id + payhere_amount + payhere_currency + status_code + UPPERCASE(MD5(merchant_secret)))
+    const hashedSecret = crypto
+      .createHash("md5")
+      .update(merchantSecret)
+      .digest("hex")
+      .toUpperCase();
     const hashString = `${merchant_id}${order_id}${payhere_amount}${payhere_currency}${status_code}${hashedSecret}`;
-    const expectedMd5sig = crypto.createHash("md5").update(hashString).digest("hex").toUpperCase();
+    const expectedMd5sig = crypto
+      .createHash("md5")
+      .update(hashString)
+      .digest("hex")
+      .toUpperCase();
 
     if (expectedMd5sig !== md5sig) {
-      console.error("PayHere Signature verification failed");
+      console.error(`[PayHere Notify] Signature verification failed for order_id=${order_id}`);
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
 
+    const idempotencyKey = `${order_id}:${payment_id || "nopid"}:${status_code}`;
+    if (!markProcessed(idempotencyKey)) {
+      console.log(`[PayHere Notify] Duplicate notification ignored: ${idempotencyKey}`);
+      return NextResponse.json({ success: true, duplicate: true });
+    }
+
+    const statusLabel = STATUS_LABELS[status_code] || `UNKNOWN(${status_code})`;
+    console.log(
+      `[PayHere Notify] Verified order_id=${order_id} payment_id=${payment_id} status=${statusLabel} amount=${payhere_amount} ${payhere_currency}`
+    );
+
     if (status_code === "2") {
-      // Payment Success
       const customerEmail = custom_1;
       const customData = custom_2 ? custom_2.split("|") : [];
       let customerName = custom_2;
       let customerPhone = "N/A";
 
       if (customData.length >= 2) {
-        customerName = `${customData[0]} ${customData[1]}`;
+        customerName = `${customData[0]} ${customData[1]}`.trim();
         if (customData.length >= 3) {
-          customerPhone = customData[2];
+          customerPhone = customData[2] || "N/A";
         }
       }
 
-      // Send Email with Nodemailer
-      console.log(`[PayHere Notify] status_code=2 | email=${customerEmail} | EMAIL_USER=${!!process.env.EMAIL_USER} | EMAIL_PASS=${!!process.env.EMAIL_PASS}`);
       if (customerEmail && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
         const transporter = nodemailer.createTransport({
           service: "gmail",
@@ -109,17 +168,17 @@ export async function POST(req: Request) {
 
         try {
           await transporter.sendMail(mailOptions);
-          console.log(`[PayHere Notify] ✅ Email sent to ${customerEmail}`);
+          console.log(`[PayHere Notify] Confirmation email sent for order_id=${order_id}`);
         } catch (mailError: unknown) {
           const msg = mailError instanceof Error ? mailError.message : String(mailError);
-          console.error(`[PayHere Notify] ❌ sendMail FAILED: ${msg}`);
+          console.error(`[PayHere Notify] sendMail failed for order_id=${order_id}: ${msg}`);
         }
       }
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Webhook Error:", error);
+    console.error("[PayHere Notify] Webhook error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
