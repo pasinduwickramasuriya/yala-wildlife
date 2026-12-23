@@ -77,6 +77,17 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'yalawildlife.com',
+          },
+        ],
+        destination: 'https://www.yalawildlife.com/:path*',
+        permanent: true,
+      },
+      {
         source: '/mobile',
         destination: '/',
         permanent: true,

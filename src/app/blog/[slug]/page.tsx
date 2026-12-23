@@ -94,10 +94,10 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
   }
 
   const description = blog.content.substring(0, 160).replace(/\n/g, ' ') + "...";
-  const url = `https://yalawildlife.com/blog/${blog.slug}`;
+  const url = `https://www.yalawildlife.com/blog/${blog.slug}`;
   const images = [
     {
-      url: blog.imageUrl || "https://yalawildlife.com/default-og.jpg",
+      url: blog.imageUrl || "https://www.yalawildlife.com/default-og.jpg",
       width: 1200,
       height: 630,
       alt: `${blog.title}`,
@@ -130,7 +130,7 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
     title: `${blog.title}`,
     description: description,
     applicationName: "Yala Wildlife",
-    authors: [{ name: "Yala Wildlife Team", url: "https://yalawildlife.com" }],
+    authors: [{ name: "Yala Wildlife Team", url: "https://www.yalawildlife.com" }],
     generator: "Next.js",
     keywords: keywords,
     referrer: "origin-when-cross-origin",

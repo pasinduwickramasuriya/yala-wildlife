@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "Yala Wildlife Safari | Best Safari Experience in Yala National Park",
   description: "Experience the best Yala National Park safari tours with expert guides and luxury jeeps. See leopards, elephants, and wildlife in their natural habitat. Top-rated safari service in Sri Lanka.",
-  url: "https://yalawildlife.com",
-  ogImage: "https://yalawildlife.com/og-image.jpg",
+  url: "https://www.yalawildlife.com",
+  ogImage: "https://www.yalawildlife.com/og-image.jpg",
   links: {
     facebook: "https://facebook.com/yalawildlife",
     instagram: "https://instagram.com/yalawildlife",
@@ -10,7 +10,7 @@ export const siteConfig = {
 }
 
 export const defaultMetadata = {
-  metadataBase: new URL("https://yalawildlife.com"),
+  metadataBase: new URL("https://www.yalawildlife.com"),
   title: "Yala National Park | Official Site | Yala Sri Lanka",
   description: "Premier Yala National Park safari tours and jeep service. Expert guides, guaranteed leopard sightings, and unforgettable wildlife experiences. Book your adventure today!",
   keywords: [
@@ -50,13 +50,13 @@ export const defaultMetadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://yalawildlife.com",
+    url: "https://www.yalawildlife.com",
     title: "Yala National Park | Official Site | Yala Sri Lanka",
     description: "Premier Yala National Park safari tours and jeep service. Expert guides, guaranteed leopard sightings, and unforgettable wildlife experiences. Book your adventure today!",
     siteName: "Yala National Park",
     images: [
       {
-        url: "https://yalawildlife.com/og-image.jpg",
+        url: "https://www.yalawildlife.com/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Yala Wildlife Safari - Premium Safari Experience in Sri Lanka"
@@ -67,10 +67,10 @@ export const defaultMetadata = {
     card: "summary_large_image",
     title: "Yala National Park | Official Site | Yala Sri Lanka",
     description: "Premier Yala National Park safari tours and jeep service. Expert guides, guaranteed leopard sightings, and unforgettable wildlife experiences.",
-    images: ["https://yalawildlife.com/og-image.jpg"],
+    images: ["https://www.yalawildlife.com/og-image.jpg"],
     creator: "@yalawildlife"
   },
   alternates: {
-    canonical: "https://yalawildlife.com"
+    canonical: "https://www.yalawildlife.com"
   }
 }
