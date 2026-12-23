@@ -295,7 +295,7 @@ export function BlogShareButton({ title, slug }: { title: string; slug: string }
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const url = typeof window !== "undefined" ? window.location.href : `https://yalawildlife.com/blog/${slug}`;
+    const url = typeof window !== "undefined" ? window.location.href : `https://www.yalawildlife.com/blog/${slug}`;
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({

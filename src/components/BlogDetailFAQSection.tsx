@@ -186,16 +186,16 @@ export default function BlogDetailFAQSection({ blog }: { blog: BlogDetailData })
     return {
       "@context": "https://schema.org",
       "@type": "FAQPage",
-      "@id": `https://yalawildlife.com/blog/${blog.slug}#blog-faq`,
+      "@id": `https://www.yalawildlife.com/blog/${blog.slug}#blog-faq`,
       name: `Frequently Asked Questions About ${blog.title}`,
       description: `Expert wildlife safari answers regarding ${blog.title}, safari timing, photography gear, and Yala National Park wildlife spotting.`,
-      url: `https://yalawildlife.com/blog/${blog.slug}#blog-faq`,
+      url: `https://www.yalawildlife.com/blog/${blog.slug}#blog-faq`,
       inLanguage: "en-US",
       publisher: {
         "@type": "Organization",
         name: "Yala Wildlife Safari",
-        url: "https://yalawildlife.com",
-        logo: "https://yalawildlife.com/logo.png",
+        url: "https://www.yalawildlife.com",
+        logo: "https://www.yalawildlife.com/logo.png",
       },
       about: [
         {
@@ -212,7 +212,7 @@ export default function BlogDetailFAQSection({ blog }: { blog: BlogDetailData })
       mainEntity: articleFaqs.map((faq) => ({
         "@type": "Question",
         name: faq.question,
-        url: `https://yalawildlife.com/blog/${blog.slug}#${faq.id}`,
+        url: `https://www.yalawildlife.com/blog/${blog.slug}#${faq.id}`,
         acceptedAnswer: {
           "@type": "Answer",
           text: faq.detailedContent

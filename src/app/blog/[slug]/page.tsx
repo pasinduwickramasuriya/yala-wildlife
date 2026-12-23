@@ -233,21 +233,21 @@ export default async function BlogPost({ params }: BlogPostProps) {
     author: {
       "@type": "Organization",
       name: "Yala Wildlife Team",
-      url: "https://yalawildlife.com"
+      url: "https://www.yalawildlife.com"
     },
     publisher: {
       "@type": "Organization",
       name: "Yala Wildlife",
       logo: {
         "@type": "ImageObject",
-        url: "https://yalawildlife.com/logo.png",
+        url: "https://www.yalawildlife.com/logo.png",
       },
     },
     description: blog.content.substring(0, 160),
     articleBody: blog.content,
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://yalawildlife.com/blog/${blog.slug}`
+      "@id": `https://www.yalawildlife.com/blog/${blog.slug}`
     },
     keywords: "Yala Safari, Sri Lanka Wildlife, Leopard",
     isAccessibleForFree: true,
@@ -270,17 +270,17 @@ export default async function BlogPost({ params }: BlogPostProps) {
       "@type": "ListItem",
       "position": 1,
       "name": "Home",
-      "item": "https://yalawildlife.com"
+      "item": "https://www.yalawildlife.com"
     }, {
       "@type": "ListItem",
       "position": 2,
       "name": "Blog",
-      "item": "https://yalawildlife.com/blog"
+      "item": "https://www.yalawildlife.com/blog"
     }, {
       "@type": "ListItem",
       "position": 3,
       "name": blog.title,
-      "item": `https://yalawildlife.com/blog/${blog.slug}`
+      "item": `https://www.yalawildlife.com/blog/${blog.slug}`
     }]
   };
 

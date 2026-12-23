@@ -23,7 +23,7 @@ export function SafariPackageJsonLd({
     name: pkg.name,
     description: pkg.description,
     image: pkg.imageUrl,
-    url: `https://yalawildlife.com/safari-packages/${pkg.slug}`,
+    url: `https://www.yalawildlife.com/safari-packages/${pkg.slug}`,
 
     // ✅ NEW: Enhanced Pricing Structure for SEO
     offers: {
@@ -33,7 +33,7 @@ export function SafariPackageJsonLd({
       priceValidUntil: "2027-12-31",
       validFrom: "2024-01-01",
       availability: "https://schema.org/InStock",
-      url: `https://yalawildlife.com/safari-packages/${pkg.slug}`,
+      url: `https://www.yalawildlife.com/safari-packages/${pkg.slug}`,
       priceSpecification: [
         {
           "@type": "UnitPriceSpecification",
@@ -59,7 +59,7 @@ export function SafariPackageJsonLd({
     provider: {
       "@type": "TourOperator",
       name: "Yala Wildlife Safari",
-      url: "https://yalawildlife.com",
+      url: "https://www.yalawildlife.com",
       areaServed: {
         "@type": "TouristAttraction",
         name: "Yala National Park",

@@ -184,7 +184,7 @@ export default async function ToursPage() {
         "itemListElement": tourPackages.map((tour, index) => ({
             "@type": "ListItem",
             "position": index + 1,
-            "url": `https://yalawildlife.com/tours/${tour.slug}`,
+            "url": `https://www.yalawildlife.com/tours/${tour.slug}`,
             "name": tour.title,
             "description": tour.description
         }))

@@ -70,8 +70,8 @@ export const organizationSchema: Organization = {
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "Yala Wildlife Safari",
-  "url": "https://yalawildlife.com",
-  "logo": "https://yalawildlife.com/logo.png",
+  "url": "https://www.yalawildlife.com",
+  "logo": "https://www.yalawildlife.com/logo.png",
   "description": "Premier Yala National Park safari tours and jeep service provider in Sri Lanka",
   "address": {
     "@type": "PostalAddress",
@@ -99,10 +99,10 @@ export const websiteSchema: WebSite = {
   "@type": "WebSite",
   "name": "Yala National Park",
   "alternateName": ["Yala National Park Safari", "Yala Wildlife"],
-  "url": "https://yalawildlife.com",
+  "url": "https://www.yalawildlife.com",
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://yalawildlife.com/search?q={search_term_string}",
+    "target": "https://www.yalawildlife.com/search?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
 };
@@ -111,10 +111,10 @@ export const localBusinessSchema: LocalBusiness = {
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "name": "Yala Wildlife Safari",
-  "image": "https://yalawildlife.com/logo.png",
+  "image": "https://www.yalawildlife.com/logo.png",
   "description": "Expert safari tours in Yala National Park with professional guides and luxury jeeps",
-  "@id": "https://yalawildlife.com",
-  "url": "https://yalawildlife.com",
+  "@id": "https://www.yalawildlife.com",
+  "url": "https://www.yalawildlife.com",
   "telephone": "+94778158004",
   "address": {
     "@type": "PostalAddress",
